@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Loreen Sawatzky | AI Portfolio Assistant</title>
+  <style>
+    /* Color system */
+    :root{
+      --black:#0b0b0b;
+      --white:#ffffff;
+      --grey-050:#fafafa;
+      --grey-100:#f4f4f5;
+      --grey-200:#e6e6e7;
+      --grey-300:#d7d7da;
+      --grey-400:#b3b3b7;
+      --grey-700:#3a3a3f;
+      --grey-800:#202024;
+      --pale-blue:#e8f0ff; /* accent */
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      background:var(--white);
+      color:var(--black);
+      display:flex;
+      flex-direction:column;
+      min-height:100vh;
+    }
+
+    /* Header with monogram + micro-branding chips */
+    header{
+      border-bottom:1px solid var(--grey-200);
+      background:var(--white);
+    }
+    .head-wrap{
+      max-width:980px;
+      margin:0 auto;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:12px 16px;
+    }
+    .monogram{
+      width:40px;height:40px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:.9rem;letter-spacing:.5px;
+      background:var(--black);color:var(--white);
+      user-select:none;
+    }
+    .title{
+      font-weight:700;letter-spacing:.2px;
+    }
+    .chips{
+      margin-left:auto;
+      display:flex;gap:8px;flex-wrap:wrap;
+    }
+    .chip{
+      padding:6px 10px;border:1px solid var(--black);
+      border-radius:999px;font-size:.8rem;background:var(--white);
+    }
+
+    /* Subhead bar: tone slider + availability */
+    .subhead{
+      border-top:1px dashed var(--grey-200);
+      border-bottom:1px solid var(--grey-200);
+      background:var(--grey-050);
+    }
+    .subcontent{
+      max-width:980px;margin:0 auto;padding:10px 16px;
+      display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    }
+    .status-dot{
+      width:8px;height:8px;border-radius:50%;background:var(--black);
+      margin-right:6px;display:inline-block;vertical-align:middle;
+    }
+    .tiny{
+      font-size:.88rem;color:var(--grey-700);
+    }
+    .range-wrap{
+      margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    }
+    input[type="range"]{
+      -webkit-appearance:none;width:160px;height:6px;border-radius:999px;
+      background:linear-gradient(90deg,var(--pale-blue),var(--grey-200));
+      outline:none;
+    }
+    input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+      background:var(--black);border:2px solid var(--white);box-shadow:0 0 0 1px var(--black);
+      cursor:pointer;
+    }
+
+    /* App shell */
+    .wrap{max-width:980px;margin:0 auto;flex:1;display:flex;flex-direction:column;width:100%;}
+    #chat-container{
+      flex:1;overflow-y:auto;padding:20px 16px 16px 16px;
+      display:flex;flex-direction:column;gap:14px;background:var(--white);
+      background-image:
+        radial-gradient(var(--grey-100) 1px, transparent 1px),
+        radial-gradient(var(--grey-100) 1px, transparent 1px);
+      background-position: 0 0, 12px 12px;
+      background-size: 24px 24px;
+    }
+
+    .message-wrapper{display:flex;align-items:flex-end;gap:10px;}
+    .message{
+      max-width:72ch;padding:10px 14px;border-radius:14px;line-height:1.45;
+      animation:pop .22s ease; border:1px solid transparent;
+      box-shadow:0 1px 0 rgba(0,0,0,.04);
+    }
+    .bot{ background:var(--pale-blue); border-color:var(--grey-200); color:var(--black); align-self:flex-start;}
+    .user{ background:var(--black); color:var(--white); align-self:flex-end; margin-left:auto;}
+
+    .bot-avatar,.user-avatar{
+      width:40px;height:40px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      user-select:none;font-size:.8rem;font-weight:700;
+    }
+    .bot-avatar{ background:var(--grey-200); color:var(--black); border:1px solid var(--grey-200);}
+    .user-avatar{ background:var(--grey-700); color:var(--white);}
+
+    #typing{
+      display:none;font-style:italic;font-size:.9rem;color:var(--grey-700);padding-left:8px;
+    }
+    /* animated dots */
+    .dots::after{
+      content:"•••"; letter-spacing:3px; animation: blink 1.1s infinite;
+    }
+    @keyframes blink{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+    @keyframes pop{from{opacity:0;transform:translateY(4px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)}}
+
+    /* Suggestions */
+    #suggestions{
+      background:var(--white);border-top:1px solid var(--grey-200);
+      padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;
+    }
+    .suggestion{
+      background:var(--white);color:var(--black);
+      border:1px solid var(--grey-200);border-radius:999px;padding:8px 12px;
+      font-size:.92rem;cursor:pointer;transition:background .15s ease,border-color .15s ease, transform .05s ease;
+    }
+    .suggestion:hover{ background:var(--pale-blue); border-color:var(--grey-200); transform:translateY(-1px); }
+
+    /* Input bar */
+    #input-container{
+      display:flex;gap:8px;padding:10px;border-top:1px solid var(--grey-200);background:var(--white);
+    }
+    #input{
+      flex:1;padding:12px 14px;border:1px solid var(--grey-300);background:var(--white);color:var(--black);
+      border-radius:12px;outline:none;font-size:1rem;
+    }
+    #input::placeholder{ color:var(--grey-400); }
+    #send{
+      background:var(--black);color:var(--white);border:1px solid var(--black);
+      border-radius:12px;padding:0 16px;font-weight:600;cursor:pointer;
+      transition:background .15s ease, border-color .15s ease, transform .05s ease;
+    }
+    #send:hover{ background:var(--grey-800); border-color:var(--grey-800);}
+    #send:active{ transform:translateY(1px); }
+
+    /* Links row */
+    #links{
+      display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px;background:var(--grey-100);border-top:1px solid var(--grey-200);
+    }
+    .link-btn{
+      appearance:none;text-decoration:none;font-size:.95rem;padding:10px 14px;border-radius:999px;
+      border:1px solid var(--black);color:var(--black);background:var(--white);
+      transition:background .15s ease, color .15s ease, transform .05s ease;
+    }
+    .link-btn:hover{ background:var(--black); color:var(--white);}
+    .link-btn:active{ transform:translateY(1px);}
+
+    /* Mobile */
+    @media (max-width:600px){
+      .head-wrap{padding:10px 12px}
+      .subcontent{padding:10px 12px}
+      .message{ max-width:85% }
+      input[type="range"]{ width:120px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="head-wrap">
+      <div class="monogram" aria-hidden="true">LS</div>
+      <div class="title">Ask Loreen’s AI Portfolio Assistant</div>
+      <div class="chips" aria-label="Personality">
+        <span class="chip">Warm</span>
+        <span class="chip">Curious</span>
+        <span class="chip">Practical</span>
+      </div>
+    </div>
+    <div class="subhead">
+      <div class="subcontent">
+        <div class="tiny"><span class="status-dot" aria-hidden="true"></span>Open to: UX Design · Product Experience · Content Strategy</div>
+        <div class="range-wrap">
+          <label for="tone" class="tiny">Tone: Sincere → Playful</label>
+          <input id="tone" type="range" min="0" max="100" value="35" aria-label="Tone slider from sincere to playful"/>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div id="chat-container"></div>
+    <div id="typing" class="tiny"><span class="dots" aria-hidden="true"></span></div>
+
+    <div id="suggestions" aria-label="Suggested questions">
+      <button class="suggestion" type="button">What roles are you targeting?</button>
+      <button class="suggestion" type="button">Tell me about your key projects.</button>
+      <button class="suggestion" type="button">What is your career journey?</button>
+      <button class="suggestion" type="button">How has teaching shaped your work?</button>
+      <button class="suggestion" type="button">Why are you a good fit for UX or strategy roles?</button>
+      <button class="suggestion" type="button">What are your future goals?</button>
+      <button class="suggestion" type="button">What lights you up at work?</button>
+      <button class="suggestion" type="button">How do you handle feedback?</button>
+      <!-- Company-flavored prompts for personality + intent -->
+      <button class="suggestion" type="button">How would you approach onboarding at Toast?</button>
+      <button class="suggestion" type="button">What would you create for Breville’s community?</button>
+      <button class="suggestion" type="button">How might you improve Kajabi’s creator journey?</button>
+    </div>
+
+    <div id="input-container">
+      <input id="input" type="text" placeholder="Type your question..." aria-label="Type your question"/>
+      <button id="send" type="button" aria-label="Send message">Send</button>
+    </div>
+
+    <div id="links" aria-label="Quick links">
+      <a class="link-btn" href="https://drive.google.com/file/d/1MSvqcEepxQz3QP0PwE_nHzz5kiGipsSi/preview" target="_blank" rel="noopener">View resume</a>
+      <a class="link-btn" href="https://drive.google.com/uc?export=download&id=1MSvqcEepxQz3QP0PwE_nHzz5kiGipsSi" target="_blank" rel="noopener">Download resume</a>
+      <a class="link-btn" href="https://www.linkedin.com/in/loreensawatzky/" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </div>
+
+  <script>
+    const chatContainer = document.getElementById('chat-container');
+    const input = document.getElementById('input');
+    const send = document.getElementById('send');
+    const suggestions = document.querySelectorAll('.suggestion');
+    const typing = document.getElementById('typing');
+    const toneSlider = document.getElementById('tone');
+
+    // Playful add-ons (personality sprinkles)
+    const playfulTags = [
+      "Small joys: clear microcopy and aha moments.",
+      "Powered by kind feedback and tidy files.",
+      "Iced coffee and color-coded notes keep me steady.",
+      "I cheer for inclusive language and friendly flows.",
+      "My happy place is a whiteboard with fresh markers."
+    ];
+    function maybePlayful(text){
+      const playfulChance = Number(toneSlider.value)/100; // 0..1
+      if (Math.random() < playfulChance) {
+        const tag = playfulTags[Math.floor(Math.random()*playfulTags.length)];
+        return text + " " + tag;
+      }
+      return text;
+    }
+
+    // Feminine, reflective, warm voice with gentle confidence
+    const responses = {
+      roles: "I am happiest where design, research, and storytelling meet—think UX Design, Product Experience Strategy, Creative Direction, or Content Strategy. I care a lot about the first days with a product, when trust is built and confidence grows.",
+      projects: "A favorite project taught me the value of patient iteration. I partnered with a small business and grew organic traffic by 168 percent in one year—by listening closely, simplifying content, and building small, steady habits. I also helped revive the Fanshawe Marketing Association, which meant welcoming new voices, smoothing conflict with care, and celebrating wins. Results matter, and so does how people feel getting there.",
+      journey: "I started as an entrepreneur—shipping, learning, and trying again. Teaching marketing and CRM sharpened my people skills and made me a clearer communicator. Strategy work in banking added structure and cross-functional rhythm. Through it all: curiosity, empathy, and care for the person on the other side of the screen.",
+      teaching: "The classroom is my favorite lab. I design sessions that invite reflection and action, so students feel safe to try, learn, and grow. I pay attention to group dynamics, make feedback kind and specific, and celebrate progress. Teaching keeps my explanations simple, human, and useful.",
+      skills: "I bring thoughtful research habits, clear UX writing, and a calm, organized way of working with teams. I guide workshops, wrangle messy notes, and turn them into kind, concrete next steps. Tools I use include Figma, Adobe Creative Suite, Shopify, HubSpot, Salesforce, and Google Analytics. Tools help—but empathy, clarity, and follow-through are my superpowers.",
+      fit: "I care about craft and people in equal measure. I move quickly without rushing, test small ideas, and invite feedback early. I write plainly, stay curious about the data, and bring a warm, steady energy to collaboration. If the goal is something genuinely useful—with a touch of delight—I’m in.",
+      goals: "I want to help build products that teach, support, or empower. I’m drawn to teams like Toast, Breville, or Kajabi that blend usefulness with care for the user. I’m ready for a team where I can contribute hands-on, keep learning from thoughtful peers, and lead with kindness and clarity.",
+      lights: "What lights me up? Watching someone relax into a product because the path simply makes sense. Welcomes that feel human. Writing that sounds like a helpful friend. Research that lets people be honest and curious. That spark is why I do this work.",
+      feedback: "Feedback is one of my favorite tools. I set crisp goals, test small, and invite reactions early. I listen first, reflect back what I heard, and map a simple next step. The tone is kind and direct—we’re building better, together.",
+
+      // Company-flavored prompts
+      toast: "For Toast, I’d focus on onboarding that helps staff feel capable on day one. Clear checklists, friendly microcopy at the POS, and short loops for early wins. I’d pair qualitative interviews with event data to trim friction and highlight progress for new users—especially during the dinner rush.",
+      breville: "For Breville, I’d design a community space where recipes, techniques, and care tips feel welcoming. Think maker-style guides with approachable language, and seasonal prompts that nudge people to try new things. The goal: confidence and joy in the kitchen, one small success at a time.",
+      kajabi: "For Kajabi, I’d help creators build momentum with lighter, kinder setup flows. Milestone check-ins, a calm analytics view, and ‘next best step’ prompts that feel like a supportive coach—so publishing feels doable, not daunting."
+    };
+
+    function addMessage(content, sender){
+      const wrap = document.createElement('div');
+      wrap.className = 'message-wrapper';
+
+      if(sender === 'bot'){
+        const avatar = document.createElement('div');
+        avatar.className = 'bot-avatar';
+        avatar.textContent = 'LS';
+        avatar.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(avatar);
+      }
+
+      const msg = document.createElement('div');
+      msg.className = `message ${sender}`;
+      msg.textContent = content;
+      wrap.appendChild(msg);
+
+      if(sender === 'user'){
+        const u = document.createElement('div');
+        u.className = 'user-avatar';
+        u.textContent = 'You';
+        u.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(u);
+      }
+
+      chatContainer.appendChild(wrap);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function botRespond(text){
+      typing.style.display = 'block';
+      setTimeout(()=>{
+        typing.style.display = 'none';
+        addMessage(maybePlayful(text), 'bot');
+      }, 750);
+    }
+
+    function getResponse(q){
+      const t = q.toLowerCase();
+
+      if(t.includes('toast')) return responses.toast;
+      if(t.includes('breville')) return responses.breville;
+      if(t.includes('kajabi')) return responses.kajabi;
+
+      if(t.includes('role')) return responses.roles;
+      if(t.includes('project')) return responses.projects;
+      if(t.includes('journey') || t.includes('career') || t.includes('background') || t.includes('path')) return responses.journey;
+      if(t.includes('teach') || t.includes('professor') || t.includes('mentor') || t.includes('class')) return responses.teaching;
+      if(t.includes('skill') || t.includes('experience') || t.includes('strength')) return responses.skills;
+      if(t.includes('fit') || t.includes('ux') || t.includes('strategist') || t.includes('creative director')) return responses.fit;
+      if(t.includes('goal') || t.includes('future') || t.includes('next')) return responses.goals;
+      if(t.includes('light') || t.includes('lights') || t.includes('motivate') || t.includes('joy') || t.includes('values')) return responses.lights;
+      if(t.includes('feedback')) return responses.feedback;
+
+      return "Happy to share. Ask about roles, projects, journey, teaching, skills, feedback, what lights me up—or how I’d approach Toast, Breville, or Kajabi.";
+    }
+
+    function sendMessage(){
+      const text = input.value.trim();
+      if(!text) return;
+      addMessage(text, 'user');
+      input.value = '';
+      setTimeout(()=> botRespond(getResponse(text)), 320);
+    }
+
+    send.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', e => { if(e.key === 'Enter') sendMessage(); });
+    suggestions.forEach(s => s.addEventListener('click', () => { input.value = s.innerText; sendMessage(); }));
+
+    // Welcome
+    addMessage("Hi, I’m Loreen’s AI assistant. Ask about roles, projects, my journey, teaching, skills, feedback, what lights me up—or how I’d approach Toast, Breville, or Kajabi.", 'bot');
+  </script>
+</body>
+</html>
